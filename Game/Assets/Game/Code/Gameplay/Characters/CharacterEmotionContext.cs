@@ -29,60 +29,51 @@ namespace Game.Gameplay
                 Logger.Error(LogTag.Emotion, "Character Renderers is null");
                 return;
             }
-            
-            EmotionRenderMap[EmotionType.Happy] = new[]
+
+            // All meshes that have emotion blend shapes
+            var candidates = new[]
             {
                 Visual.Face,
                 Visual.Brows,
+                Visual.EyeLeft,
+                Visual.EyeRight,
+                Visual.EarLeft,
+                Visual.EarRight,
                 Visual.TeethTop,
                 Visual.TeethBottom,
-                Visual.Tongue
+                Visual.Tongue,
+                Visual.Whiskers,
+                Visual.Nosering
             };
-            
-            EmotionBlendShapeMap[EmotionType.Happy] = new[]
+
+            AddEmotion(EmotionType.Happy, Const.Character.BlendShapes.Happy, candidates);
+            AddEmotion(EmotionType.Sad, Const.Character.BlendShapes.Sad, candidates);
+            AddEmotion(EmotionType.Mad, Const.Character.BlendShapes.Mad, candidates);
+        }
+
+        private void AddEmotion(EmotionType emotion, string blendShapeName, SkinnedMeshRenderer[] candidates)
+        {
+            var renderers = new List<SkinnedMeshRenderer>();
+            var indices = new List<int>();
+
+            foreach (var meshRenderer in candidates)
             {
-                Visual.Face.sharedMesh.GetBlendShapeIndex(Const.Character.BlendShapes.Happy),
-                Visual.Brows.sharedMesh.GetBlendShapeIndex(Const.Character.BlendShapes.Happy),
-                Visual.TeethTop.sharedMesh.GetBlendShapeIndex(Const.Character.BlendShapes.Happy),
-                Visual.TeethBottom.sharedMesh.GetBlendShapeIndex(Const.Character.BlendShapes.Happy),
-                Visual.Tongue.sharedMesh.GetBlendShapeIndex(Const.Character.BlendShapes.Happy)
-            };
-            
-            EmotionRenderMap[EmotionType.Sad] = new[]
-            {
-                Visual.Face,
-                Visual.Brows,
-                Visual.TeethTop,
-                Visual.TeethBottom,
-                Visual.Tongue
-            };
-            
-            EmotionBlendShapeMap[EmotionType.Sad] = new[]
-            {
-                Visual.Face.sharedMesh.GetBlendShapeIndex(Const.Character.BlendShapes.Sad),
-                Visual.Brows.sharedMesh.GetBlendShapeIndex(Const.Character.BlendShapes.Sad),
-                Visual.TeethTop.sharedMesh.GetBlendShapeIndex(Const.Character.BlendShapes.Sad),
-                Visual.TeethBottom.sharedMesh.GetBlendShapeIndex(Const.Character.BlendShapes.Sad),
-                Visual.Tongue.sharedMesh.GetBlendShapeIndex(Const.Character.BlendShapes.Sad)
-            };
-            
-            EmotionRenderMap[EmotionType.Mad] = new[]
-            {
-                Visual.Face,
-                Visual.Brows,
-                Visual.TeethTop,
-                Visual.TeethBottom,
-                Visual.Tongue
-            };
-            
-            EmotionBlendShapeMap[EmotionType.Mad] = new[]
-            {
-                Visual.Face.sharedMesh.GetBlendShapeIndex(Const.Character.BlendShapes.Mad),
-                Visual.Brows.sharedMesh.GetBlendShapeIndex(Const.Character.BlendShapes.Mad),
-                Visual.TeethTop.sharedMesh.GetBlendShapeIndex(Const.Character.BlendShapes.Mad),
-                Visual.TeethBottom.sharedMesh.GetBlendShapeIndex(Const.Character.BlendShapes.Mad),
-                Visual.Tongue.sharedMesh.GetBlendShapeIndex(Const.Character.BlendShapes.Mad)
-            };
+                if (meshRenderer == null || meshRenderer.sharedMesh == null)
+                    continue;
+
+                var index = meshRenderer.sharedMesh.GetBlendShapeIndex(blendShapeName);
+                if (index < 0)
+                    continue;
+
+                renderers.Add(meshRenderer);
+                indices.Add(index);
+            }
+
+            if (renderers.Count == 0)
+                Logger.Warn(LogTag.Emotion, $"No blend shape '{blendShapeName}' found for emotion {emotion}.");
+
+            EmotionRenderMap[emotion] = renderers.ToArray();
+            EmotionBlendShapeMap[emotion] = indices.ToArray();
         }
 
         public void SetEmotion(EmotionType emotion, float value)

@@ -12,6 +12,7 @@ namespace Game.Input
         InputActions.IActionsActions
     {
         public event Action<Vector2> OnPlayerMoveChanged;
+        public event Action<bool> OnPlayerRunChanged;
         public event Action<Vector2> OnCameraMoveChanged;
         public event Action<float> OnCameraZoomChanged;
         public event Action Jump;
@@ -75,6 +76,18 @@ namespace Game.Input
                 case InputActionPhase.Performed:
                     Logger.Info(LogTag.Input, "Jump");
                     Jump?.Invoke();
+                    break;
+            }
+        }
+        public void OnRun(InputAction.CallbackContext context)
+        {
+            switch (context.phase)
+            {
+                case InputActionPhase.Performed:
+                    OnPlayerRunChanged?.Invoke(true);
+                    break;
+                case InputActionPhase.Canceled:
+                    OnPlayerRunChanged?.Invoke(false);
                     break;
             }
         }

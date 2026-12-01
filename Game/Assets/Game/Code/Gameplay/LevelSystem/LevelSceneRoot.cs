@@ -1,5 +1,6 @@
 using Unity.Cinemachine;
 using UnityEngine;
+using UnityEngine.Splines;
 
 namespace Game.Gameplay
 {
@@ -9,6 +10,11 @@ namespace Game.Gameplay
         [SerializeField]
         private CinemachineCamera cinemachineCamera;
 
+        [SerializeField]
+        [Tooltip("Optional. The camera rail. If empty, the camera finds a spline in the level scene.")]
+        private SplineContainer cameraSpline;
+
         public CinemachineCamera CinemachineCamera => cinemachineCamera;
+        public SplineContainer CameraSpline => cameraSpline;
     }
 }

@@ -9,21 +9,39 @@ namespace Game.Gameplay
         public event Action OnJumpRequested;
 
         public readonly ConstParam<float> Height;
-        public readonly Param<Vector2> Motion;
-        public readonly Param<float> JumpCooldown;
-        public readonly Param<float> JumpForce;
+        
+        public readonly Param<Vector2> MoveInput;
+        public readonly Param<bool> RunRequested;
 
-        public PlayerMovementContext(
-            float height,
-            float jumpCooldown,
-            float jumpForce)
+        // Transform that defines "forward" for the input
+        public readonly Param<Transform> ViewTransform;
+
+        public readonly Param<float> WalkSpeed;
+        public readonly Param<float> RunSpeed;
+        public readonly Param<float> Acceleration;
+        public readonly Param<float> Deceleration;
+        public readonly Param<float> TurnSpeed;
+
+        public readonly Param<float> JumpCooldown;
+        public readonly Param<float> JumpHeight;
+
+        public PlayerMovementContext(float height, PlayerSettings settings)
         {
             Height = new ConstParam<float>(height);
-            Motion = new Param<Vector2>();
-            JumpCooldown = new Param<float>(jumpCooldown);
-            JumpForce = new Param<float>(jumpForce);
+            MoveInput = new Param<Vector2>();
+            RunRequested = new Param<bool>();
+            ViewTransform = new Param<Transform>();
+
+            WalkSpeed = new Param<float>(settings.WalkSpeed);
+            RunSpeed = new Param<float>(settings.RunSpeed);
+            Acceleration = new Param<float>(settings.Acceleration);
+            Deceleration = new Param<float>(settings.Deceleration);
+            TurnSpeed = new Param<float>(settings.TurnSpeed);
+
+            JumpCooldown = new Param<float>(settings.JumpCooldown);
+            JumpHeight = new Param<float>(settings.JumpHeight);
         }
-        
+
         public void RequestJump()
         {
             OnJumpRequested?.Invoke();

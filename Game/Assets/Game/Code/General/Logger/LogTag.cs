@@ -11,5 +11,6 @@
         Level,
         Save,
         Player,
+        Camera,
     }
 }

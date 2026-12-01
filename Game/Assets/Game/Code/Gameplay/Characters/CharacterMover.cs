@@ -5,6 +5,10 @@ namespace Game.Gameplay
 {
     public sealed class CharacterMover : ContextView<PlayerMovementContext>
     {
+        private const float MinMoveSpeed = 0.05f;
+        private const float RunAnimationThreshold = 1.1f;
+        private const float InputRelockAngle = 45f;
+
         [SerializeField, AutoAssign]
         private Rigidbody rigidBody;
 
@@ -17,6 +21,9 @@ namespace Game.Gameplay
         [SerializeField, AutoAssign]
         private Animator animator;
 
+        [SerializeField, Tooltip("Point the camera follows and looks at. Uses this transform if empty.")]
+        private Transform cameraTarget;
+
         private readonly Collider[] _overlappingGroundColliders = new Collider[4];
 
         private float _lastJumpTime = float.NegativeInfinity;
@@ -24,12 +31,30 @@ namespace Game.Gameplay
         private bool _isGrounded;
         private bool _jumpAnimationPending;
 
+        private bool _hasLockedView;
+        private Vector2 _lockedInput;
+        private Vector3 _lockedForward;
+
+        public Transform CameraTarget => cameraTarget != null ? cameraTarget : transform;
+
+        public Vector3 HorizontalVelocity
+        {
+            get
+            {
+                var velocity = rigidBody.linearVelocity;
+                velocity.y = 0f;
+                return velocity;
+            }
+        }
+
         protected override void Init()
         {
             if (Context == null)
                 return;
 
             InitColliders();
+            
+            animator.applyRootMotion = false;
 
             Context.OnJumpRequested += OnJumpRequested;
         }
@@ -50,50 +75,107 @@ namespace Game.Gameplay
                 _jumpAnimationPending = false;
             }
 
-            var speed = Context.Motion.Value;
+            var horizontalSpeed = HorizontalVelocity.magnitude;
+            var isRunning = horizontalSpeed > Context.WalkSpeed.Value * RunAnimationThreshold;
 
-            animator.SetFloat(Const.Character.AnimationParameters.MoveInputX, speed.x);
-            animator.SetFloat(Const.Character.AnimationParameters.MoveInputY, speed.y);
-
-            var velocityMagnitude = rigidBody.linearVelocity.magnitude;
-            var verticalVelocity = rigidBody.linearVelocity.y;
-
-            animator.SetFloat(Const.Character.AnimationParameters.MoveSpeed, velocityMagnitude);
-            animator.SetFloat(Const.Character.AnimationParameters.VerticalVelocity, verticalVelocity);
+            animator.SetFloat(Const.Character.AnimationParameters.MoveSpeed, horizontalSpeed);
+            animator.SetBool(Const.Character.AnimationParameters.IsRunning, isRunning);
+            animator.SetFloat(Const.Character.AnimationParameters.VerticalVelocity, rigidBody.linearVelocity.y);
             animator.SetBool(Const.Character.AnimationParameters.IsGrounded, _isGrounded);
         }
-        
+
         protected override void FixedUpdate()
         {
             if (Context == null)
                 return;
 
             _isGrounded = CheckIsGrounded();
-            var force = Context.Motion.Value.ToVector3();
-            if (force != Vector3.zero)
-            {
-                rigidBody.AddForce(force, ForceMode.VelocityChange);
-                DebugTools.DrawArrow(rigidBody.position, rigidBody.position + force, Color.cyan);
-            }
 
-            // Jumping
-            if (!_jumpRequested)
-                return;
-            
-            _jumpRequested = false;
-            if (!_isGrounded || _lastJumpTime + Context.JumpCooldown.Value > Time.fixedTime)
-                return;
-
-            _lastJumpTime = Time.fixedTime;
-            rigidBody.AddForce(Vector3.up * Context.JumpForce.Value, ForceMode.Impulse);
-            _isGrounded = false;
-            _jumpAnimationPending = true;
+            UpdateMovement(Time.fixedDeltaTime);
+            UpdateJump();
         }
 
         protected override void OnDisable()
         {
             _jumpAnimationPending = false;
             _jumpRequested = false;
+        }
+
+        private void UpdateMovement(float deltaTime)
+        {
+            var moveDirection = GetWorldMoveDirection();
+            var inputStrength = Mathf.Clamp01(moveDirection.magnitude);
+
+            var maxSpeed = Context.RunRequested.Value ? Context.RunSpeed.Value : Context.WalkSpeed.Value;
+            var targetVelocity = moveDirection.normalized * (maxSpeed * inputStrength);
+
+            var currentVelocity = HorizontalVelocity;
+            var isSpeedingUp = targetVelocity.sqrMagnitude >= currentVelocity.sqrMagnitude;
+            var rate = isSpeedingUp ? Context.Acceleration.Value : Context.Deceleration.Value;
+            var newVelocity = Vector3.MoveTowards(currentVelocity, targetVelocity, rate * deltaTime);
+
+            rigidBody.linearVelocity = new Vector3(newVelocity.x, rigidBody.linearVelocity.y, newVelocity.z);
+
+            // Turn the character to the direction of movement
+            if (inputStrength > MinMoveSpeed)
+            {
+                var targetRotation = Quaternion.LookRotation(moveDirection, Vector3.up);
+                var rotation = Quaternion.RotateTowards(rigidBody.rotation, targetRotation, Context.TurnSpeed.Value * deltaTime);
+                rigidBody.MoveRotation(rotation);
+                DebugTools.DrawArrow(rigidBody.position, rigidBody.position + targetVelocity, Color.cyan);
+            }
+        }
+
+        private Vector3 GetWorldMoveDirection()
+        {
+            var input = Context.MoveInput.Value;
+            if (input.sqrMagnitude < MinMoveSpeed * MinMoveSpeed)
+            {
+                _hasLockedView = false;
+                return Vector3.zero;
+            }
+
+            var view = Context.ViewTransform.Value;
+            if (view == null)
+                return input.ToVector3();
+
+            if (!_hasLockedView || Vector2.Angle(input, _lockedInput) > InputRelockAngle)
+            {
+                _lockedForward = GetViewForward(view);
+                _lockedInput = input;
+                _hasLockedView = true;
+            }
+
+            var right = Vector3.Cross(Vector3.up, _lockedForward);
+            return _lockedForward * input.y + right * input.x;
+        }
+
+        private static Vector3 GetViewForward(Transform view)
+        {
+            var forward = Vector3.ProjectOnPlane(view.forward, Vector3.up);
+            if (forward.sqrMagnitude < 0.0001f)
+                forward = Vector3.ProjectOnPlane(view.up, Vector3.up);
+
+            return forward.normalized;
+        }
+
+        private void UpdateJump()
+        {
+            if (!_jumpRequested)
+                return;
+
+            _jumpRequested = false;
+            if (!_isGrounded || _lastJumpTime + Context.JumpCooldown.Value > Time.fixedTime)
+                return;
+
+            _lastJumpTime = Time.fixedTime;
+            
+            var jumpSpeed = Mathf.Sqrt(2f * Mathf.Abs(Physics.gravity.y) * Mathf.Max(0f, Context.JumpHeight.Value));
+            var velocity = rigidBody.linearVelocity;
+            velocity.y = jumpSpeed;
+            rigidBody.linearVelocity = velocity;
+            _isGrounded = false;
+            _jumpAnimationPending = true;
         }
 
         private void InitColliders()
@@ -115,7 +197,7 @@ namespace Game.Gameplay
             var scale = groundCollider.transform.lossyScale;
             var radius = groundCollider.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z));
 
-            var overlapCount = Physics.OverlapSphereNonAlloc(origin, radius, _overlappingGroundColliders, Const.Physics.GroundLayer, QueryTriggerInteraction.Ignore);
+            var overlapCount = Physics.OverlapSphereNonAlloc(origin, radius, _overlappingGroundColliders, Const.Physics.GroundMask, QueryTriggerInteraction.Ignore);
             if (overlapCount == 0)
                 return false;
 
@@ -127,7 +209,8 @@ namespace Game.Gameplay
                     continue;
 
                 foundGround = true;
-                Debug.DrawLine(origin, other.ClosestPoint(origin), Color.gold, 0.1f);
+                
+                Debug.DrawLine(origin, other.bounds.ClosestPoint(origin), Color.gold, 0.1f);
                 DebugTools.DrawCircle(origin, radius, Color.gold, 16, 0.1f);
             }
 

@@ -16,6 +16,9 @@ namespace Game.General
         {
             public static readonly int PlayerHitLayer = LayerMask.NameToLayer("PlayerHit");
             public static readonly int GroundLayer = LayerMask.NameToLayer("Ground");
+
+            // Bit mask for physics queries (OverlapSphere, Raycast). GroundLayer is a layer index, not a mask.
+            public static readonly int GroundMask = LayerMask.GetMask("Ground");
         }
 
         public static class Level
@@ -35,9 +38,9 @@ namespace Game.General
             {
                 public const string HoodieOff =  "Hoodie_Off";
                 
-                public const string Mad = "Exp_Mad";
-                public const string Sad = "Exp_Sad";
-                public const string Happy = "Exp_Smile";
+                public const string Mad = "Emo_Angry";
+                public const string Sad = "Emo_Sad";
+                public const string Happy = "Emo_Joy";
             }
 
             public static class AnimationParameters
@@ -46,6 +49,7 @@ namespace Game.General
                 public static readonly int MoveInputY = Animator.StringToHash("MoveInputY");
                 
                 public static readonly int MoveSpeed = Animator.StringToHash("MoveSpeed");
+                public static readonly int IsRunning = Animator.StringToHash("IsRunning");
                 public static readonly int VerticalVelocity = Animator.StringToHash("VerticalVelocity");
                 
                 public static readonly int IsGrounded = Animator.StringToHash("IsGrounded");

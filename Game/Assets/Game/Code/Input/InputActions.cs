@@ -113,6 +113,16 @@ namespace Game.Input
                     ""interactions"": """",
                     ""initialStateCheck"": false,
                     ""priority"": 0
+                },
+                {
+                    ""name"": ""Run"",
+                    ""type"": ""Button"",
+                    ""id"": ""c8dec3b7-4cba-402f-bbc5-7d6b8f0b56ad"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
                 }
             ],
             ""bindings"": [
@@ -256,6 +266,28 @@ namespace Game.Input
                     ""processors"": """",
                     ""groups"": "";Gamepad"",
                     ""action"": ""Jump"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""0451b763-5fdf-44a2-b717-2c1995a0ef5b"",
+                    ""path"": ""<Keyboard>/leftShift"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Keyboard&Mouse"",
+                    ""action"": ""Run"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""54f285bd-7820-4572-b9e8-d86158104099"",
+                    ""path"": ""<Gamepad>/leftStickPress"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": "";Gamepad"",
+                    ""action"": ""Run"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 }
@@ -980,6 +1012,7 @@ namespace Game.Input
             m_Moving = asset.FindActionMap("Moving", throwIfNotFound: true);
             m_Moving_Move = m_Moving.FindAction("Move", throwIfNotFound: true);
             m_Moving_Jump = m_Moving.FindAction("Jump", throwIfNotFound: true);
+            m_Moving_Run = m_Moving.FindAction("Run", throwIfNotFound: true);
             // View
             m_View = asset.FindActionMap("View", throwIfNotFound: true);
             m_View_MoveCamera = m_View.FindAction("MoveCamera", throwIfNotFound: true);
@@ -1082,6 +1115,7 @@ namespace Game.Input
         private List<IMovingActions> m_MovingActionsCallbackInterfaces = new List<IMovingActions>();
         private readonly InputAction m_Moving_Move;
         private readonly InputAction m_Moving_Jump;
+        private readonly InputAction m_Moving_Run;
         /// <summary>
         /// Provides access to input actions defined in input action map "Moving".
         /// </summary>
@@ -1101,6 +1135,10 @@ namespace Game.Input
             /// Provides access to the underlying input action "Moving/Jump".
             /// </summary>
             public InputAction @Jump => m_Wrapper.m_Moving_Jump;
+            /// <summary>
+            /// Provides access to the underlying input action "Moving/Run".
+            /// </summary>
+            public InputAction @Run => m_Wrapper.m_Moving_Run;
             /// <summary>
             /// Provides access to the underlying input action map instance.
             /// </summary>
@@ -1133,6 +1171,9 @@ namespace Game.Input
                 @Jump.started += instance.OnJump;
                 @Jump.performed += instance.OnJump;
                 @Jump.canceled += instance.OnJump;
+                @Run.started += instance.OnRun;
+                @Run.performed += instance.OnRun;
+                @Run.canceled += instance.OnRun;
             }
 
             /// <summary>
@@ -1150,6 +1191,9 @@ namespace Game.Input
                 @Jump.started -= instance.OnJump;
                 @Jump.performed -= instance.OnJump;
                 @Jump.canceled -= instance.OnJump;
+                @Run.started -= instance.OnRun;
+                @Run.performed -= instance.OnRun;
+                @Run.canceled -= instance.OnRun;
             }
 
             /// <summary>
@@ -1645,6 +1689,13 @@ namespace Game.Input
             /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnJump(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Run" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnRun(InputAction.CallbackContext context);
         }
         /// <summary>
         /// Interface to implement callback methods for all input action callbacks associated with input actions defined by "View" which allows adding and removing callbacks.

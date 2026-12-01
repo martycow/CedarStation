@@ -9,122 +9,129 @@ namespace Game.Gameplay
         [SerializeField]
         [AutoAssign("Face", true)]
         public SkinnedMeshRenderer Face;
-        
+
         [SerializeField]
         [AutoAssign("Eye_Left", true)]
         public SkinnedMeshRenderer EyeLeft;
-        
+
         [SerializeField]
         [AutoAssign("Eye_Right", true)]
         public SkinnedMeshRenderer EyeRight;
-        
-        [SerializeField]
-        [AutoAssign("Hair", true)]
-        public SkinnedMeshRenderer Hair;
-        
+
         [SerializeField]
         [AutoAssign("Brows", true)]
         public SkinnedMeshRenderer Brows;
-        
+
         [SerializeField]
         [AutoAssign("Tongue", true)]
         public SkinnedMeshRenderer Tongue;
-        
+
         [SerializeField]
         [AutoAssign("Ear_Left", true)]
         public SkinnedMeshRenderer EarLeft;
-    
+
         [SerializeField]
         [AutoAssign("Ear_Right", true)]
         public SkinnedMeshRenderer EarRight;
-    
+
         [SerializeField]
         [AutoAssign("Teeth_Top", true)]
         public SkinnedMeshRenderer TeethTop;
-    
+
         [SerializeField]
         [AutoAssign("Teeth_Bottom", true)]
         public SkinnedMeshRenderer TeethBottom;
-    
+
         [SerializeField]
-        [AutoAssign("Body_Fully_Dressed", true)]
-        public SkinnedMeshRenderer BodyFullyDressed;
-        
+        [AutoAssign("Whiskers", true)]
+        public SkinnedMeshRenderer Whiskers;
+
         [SerializeField]
-        [AutoAssign("Body_Naked", true)]
-        public SkinnedMeshRenderer BodyNaked;
-        
+        [AutoAssign("Nosering", true)]
+        public SkinnedMeshRenderer Nosering;
+
         [SerializeField]
-        [AutoAssign("Body_UnderwearOnly", true)]
-        public SkinnedMeshRenderer BodyUnderwearOnly;
-        
+        [AutoAssign("Tail", true)]
+        public SkinnedMeshRenderer Tail;
+
         [SerializeField]
-        [AutoAssign("Body_TshirtPantsBoots", true)]
-        public SkinnedMeshRenderer BodyTShirtPantsBoots;
-    
+        [AutoAssign("Body_Tshirt_Pants_Boots", true)]
+        public SkinnedMeshRenderer Body;
+
         [SerializeField]
-        [AutoAssign("Outfit_Jacket", true)]
+        [AutoAssign("Field_Jacket", true)]
         public SkinnedMeshRenderer OutfitJacket;
-        
+
         [SerializeField]
-        [AutoAssign("Outfit_Tshirt", true)]
-        public SkinnedMeshRenderer OutfitTShirt;
-        
+        [AutoAssign("Field_Shirt", true)]
+        public SkinnedMeshRenderer OutfitShirt;
+
         [SerializeField]
-        [AutoAssign("Outfit_Pants", true)]
+        [AutoAssign("Field_Pants", true)]
         public SkinnedMeshRenderer OutfitPants;
-        
+
         [SerializeField]
-        [AutoAssign("Outfit_Shoes", true)]
-        public SkinnedMeshRenderer OutfitBoots;
-        
+        [AutoAssign("Field_Boot_L", true)]
+        public SkinnedMeshRenderer OutfitBootLeft;
+
         [SerializeField]
-        [AutoAssign("Outfit_Underwear", true)]
-        public SkinnedMeshRenderer OutfitUnderwear;
-    
+        [AutoAssign("Field_Boot_R", true)]
+        public SkinnedMeshRenderer OutfitBootRight;
+
+        private const string HairNamePrefix = "Hair";
+
         public readonly Dictionary<CharacterMeshType, List<SkinnedMeshRenderer>> Map = new();
-    
-        private int _hoodieOffIndex;
+
+        private int _hoodieOffIndex = -1;
 
         protected override void Init()
         {
             TryAdd(CharacterMeshType.Face, Face);
+            TryAdd(CharacterMeshType.Face, Whiskers);
+            TryAdd(CharacterMeshType.Face, Nosering);
             TryAdd(CharacterMeshType.Eyes, EyeLeft);
             TryAdd(CharacterMeshType.Eyes, EyeRight);
-            TryAdd(CharacterMeshType.Hair, Hair);
             TryAdd(CharacterMeshType.Brows, Brows);
             TryAdd(CharacterMeshType.Tongue, Tongue);
             TryAdd(CharacterMeshType.Ears, EarLeft);
             TryAdd(CharacterMeshType.Ears, EarRight);
             TryAdd(CharacterMeshType.Teeth, TeethTop);
             TryAdd(CharacterMeshType.Teeth, TeethBottom);
-            TryAdd(CharacterMeshType.Body, BodyFullyDressed);
-            TryAdd(CharacterMeshType.Body, BodyNaked);
-            TryAdd(CharacterMeshType.Body, BodyUnderwearOnly);
-            TryAdd(CharacterMeshType.Body, BodyTShirtPantsBoots);
+            TryAdd(CharacterMeshType.Body, Body);
+            TryAdd(CharacterMeshType.Other, Tail);
             TryAdd(CharacterMeshType.Outfit, OutfitJacket);
-            TryAdd(CharacterMeshType.Outfit, OutfitTShirt);
+            TryAdd(CharacterMeshType.Outfit, OutfitShirt);
             TryAdd(CharacterMeshType.Outfit, OutfitPants);
-            TryAdd(CharacterMeshType.Outfit, OutfitBoots);
-            TryAdd(CharacterMeshType.Outfit, OutfitUnderwear);
-        
-            _hoodieOffIndex = OutfitJacket.sharedMesh.GetBlendShapeIndex(Const.Character.BlendShapes.HoodieOff);
+            TryAdd(CharacterMeshType.Outfit, OutfitBootLeft);
+            TryAdd(CharacterMeshType.Outfit, OutfitBootRight);
+
+            foreach (var meshRenderer in GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (meshRenderer.name.StartsWith(HairNamePrefix))
+                    TryAdd(CharacterMeshType.Hair, meshRenderer);
+            }
+
+            if (OutfitJacket != null && OutfitJacket.sharedMesh != null)
+                _hoodieOffIndex = OutfitJacket.sharedMesh.GetBlendShapeIndex(Const.Character.BlendShapes.HoodieOff);
         }
 
         protected override void UpdateView()
         {
+            if (_hoodieOffIndex < 0)
+                return;
+
             OutfitJacket.SetBlendShapeWeight(_hoodieOffIndex, Context.HoodieOn ? 0f : 100f);
         }
-    
-        private void TryAdd(CharacterMeshType meshType, SkinnedMeshRenderer renderer)
+
+        private void TryAdd(CharacterMeshType meshType, SkinnedMeshRenderer meshRenderer)
         {
-            if (renderer == null)
+            if (meshRenderer == null)
                 return;
 
             if (Map.TryGetValue(meshType, out var rendererList))
-                rendererList.Add(renderer);
+                rendererList.Add(meshRenderer);
             else
-                Map[meshType] = new List<SkinnedMeshRenderer> { renderer };
+                Map[meshType] = new List<SkinnedMeshRenderer> { meshRenderer };
         }
     }
 }

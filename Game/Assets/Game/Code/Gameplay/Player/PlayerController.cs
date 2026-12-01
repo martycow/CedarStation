@@ -1,5 +1,6 @@
 ﻿using Game.Core;
 using Game.General;
+using Unity.Cinemachine;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -11,6 +12,7 @@ namespace Game.Gameplay
         private readonly PlayerSettings _playerSettings;
         private readonly EventBus _eventBus;
         private readonly PlayerSpawner _playerSpawner;
+        private readonly CinemachineBrain _cinemachineBrain;
         private readonly CedarLogger _logger;
         
         private CharacterMover _characterMover;
@@ -20,12 +22,13 @@ namespace Game.Gameplay
         
         private CharacterVisual _playerVisual;
 
-        public PlayerController(IGameplayInputEvents gameplayGameplayInputEvents, PlayerSettings playerSettings, EventBus eventBus, PlayerSpawner playerSpawner, CedarLogger logger)
+        public PlayerController(IGameplayInputEvents gameplayGameplayInputEvents, PlayerSettings playerSettings, EventBus eventBus, PlayerSpawner playerSpawner, CinemachineBrain cinemachineBrain, CedarLogger logger)
         {
             _gameplayInputEvents = gameplayGameplayInputEvents;
             _playerSettings = playerSettings;
             _eventBus = eventBus;
             _playerSpawner = playerSpawner;
+            _cinemachineBrain = cinemachineBrain;
             _logger = logger;
         }
 
@@ -46,12 +49,16 @@ namespace Game.Gameplay
             _characterEmotions = components.Emotion;
             
             // Creating movement context 
-            _playerMovementContext = new PlayerMovementContext(
-                2.4f,
-                _playerSettings.JumpCooldown,
-                _playerSettings.JumpForce);
+            _playerMovementContext = new PlayerMovementContext(2.4f, _playerSettings);
+            
+            // Input is relative to the camera that renders the game
+            if (_cinemachineBrain != null)
+                _playerMovementContext.ViewTransform.SetValue(_cinemachineBrain.transform);
+            else
+                _logger.Warn(LogTag.Player, "CinemachineBrain is missing. Movement uses world axes.");
             
             _gameplayInputEvents.OnPlayerMoveChanged += OnPlayerMoveChanged;
+            _gameplayInputEvents.OnPlayerRunChanged += OnPlayerRunChanged;
             _gameplayInputEvents.Jump += _playerMovementContext.RequestJump;
             
             _characterMover.Setup(_playerMovementContext, ContextViewUpdateType.OnSetup | 
@@ -74,6 +81,7 @@ namespace Game.Gameplay
                 return;
             
             _gameplayInputEvents.OnPlayerMoveChanged -= OnPlayerMoveChanged;
+            _gameplayInputEvents.OnPlayerRunChanged -= OnPlayerRunChanged;
             _gameplayInputEvents.Jump -= _playerMovementContext.RequestJump;
             
             _playerSpawner.Kill();
@@ -86,9 +94,12 @@ namespace Game.Gameplay
         
         private void OnPlayerMoveChanged(Vector2 moveInput)
         {
-            var motion = _playerSettings.MoveSpeed * moveInput;
-            
-            _playerMovementContext.Motion.SetValue(motion);
+            _playerMovementContext.MoveInput.SetValue(Vector2.ClampMagnitude(moveInput, 1f));
+        }
+
+        private void OnPlayerRunChanged(bool isRunPressed)
+        {
+            _playerMovementContext.RunRequested.SetValue(isRunPressed);
         }
     }
 }
