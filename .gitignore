@@ -13,6 +13,9 @@
 **/[Rr]eferences/
 **/[Ss]creenshots/
 
+# Cedar Hub: local developer tool (see Tools/CedarHub/README.md)
+/Tools/CedarHub/
+
 # MemoryCaptures can get excessive in size.
 # They also could contain extremely sensitive data
 **/[Mm]emoryCaptures/
@@ -89,3 +92,4 @@ crashlytics-build.properties
 
 # Claude stuff
 .claude/settings.local.json
+.claude/launch.json

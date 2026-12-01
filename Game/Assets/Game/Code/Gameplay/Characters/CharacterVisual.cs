@@ -115,7 +115,7 @@ namespace Game.Gameplay
                 _hoodieOffIndex = OutfitJacket.sharedMesh.GetBlendShapeIndex(Const.Character.BlendShapes.HoodieOff);
         }
 
-        protected override void UpdateView()
+        protected override void UpdateTick()
         {
             if (_hoodieOffIndex < 0)
                 return;

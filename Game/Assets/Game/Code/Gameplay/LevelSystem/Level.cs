@@ -16,7 +16,7 @@ namespace Game.Gameplay
             SpawnVolumeBoxes();
         }
 
-        protected override void UpdateView() { }
+        protected override void UpdateTick() { }
 
         private void InitRoots()
         {

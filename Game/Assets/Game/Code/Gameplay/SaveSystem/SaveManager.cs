@@ -9,6 +9,8 @@ namespace Game.Gameplay
 {
     public sealed class SaveManager : IInitializable
     {
+        public IReadOnlyCollection<SaveSlotData> Slots => _slots.Values;
+
         private readonly SaveSystemSettings _settings;
         private readonly CedarLogger _logger;
 

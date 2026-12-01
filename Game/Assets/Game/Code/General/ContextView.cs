@@ -35,10 +35,10 @@ namespace Game.General
             }
 
             if (_updateType.HasFlag(ContextViewUpdateType.OnSetup))
-                UpdateView();
+                UpdateTick();
         }
 
-        protected abstract void UpdateView();
+        protected abstract void UpdateTick();
         
         protected virtual void Init() { }
         protected virtual void Awake() { }
@@ -52,7 +52,7 @@ namespace Game.General
                 return;
 
             if (_updateType.HasFlag(ContextViewUpdateType.EveryFrame))
-                UpdateView();
+                UpdateTick();
         }
 
         protected virtual void FixedUpdate()
@@ -61,7 +61,7 @@ namespace Game.General
                 return;
             
             if (_updateType.HasFlag(ContextViewUpdateType.EveryFixedUpdate))
-                UpdateView();
+                UpdateTick();
         }
     }
 }

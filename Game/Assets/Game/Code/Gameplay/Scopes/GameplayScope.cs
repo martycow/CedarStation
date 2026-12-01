@@ -83,6 +83,9 @@ namespace Game.Gameplay
             builder.RegisterInstance(levelDataStorage);
             levelDataStorage.Initialize();
             builder.Register<LevelManager>();
+
+            // Triggers
+            builder.Register<TriggerSystem>();
             
             // Camera
             builder.RegisterInstance(cinemachineBrain);
@@ -90,6 +93,12 @@ namespace Game.Gameplay
 
             // Starter
             builder.Register<GameManager>();
+
+#if UNITY_EDITOR || DEV_BUILD
+            // Cheats
+            builder.Register<CheatEventCatalog>();
+            builder.Register<CheatController>();
+#endif
 
             return builder;
         }

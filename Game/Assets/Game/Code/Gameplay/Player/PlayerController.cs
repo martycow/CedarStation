@@ -92,6 +92,50 @@ namespace Game.Gameplay
             _eventBus.Publish(new PlayerKilledEvent());
         }
         
+        public bool TeleportPlayer(Vector3 position, Quaternion rotation)
+        {
+            if (_characterMover == null)
+            {
+                _logger.Warn(LogTag.Player, "No player to teleport.");
+                return false;
+            }
+
+            var target = _characterMover.CameraTarget;
+            var previousTargetPosition = target.position;
+
+            _characterMover.Teleport(position, rotation);
+            CinemachineCore.OnTargetObjectWarped(target, target.position - previousTargetPosition);
+
+            _logger.Info(LogTag.Player, $"Player teleported to {position}.");
+            return true;
+        }
+
+        public void SetNoClip(bool isEnabled)
+        {
+            if (_playerMovementContext == null)
+                return;
+
+            _playerMovementContext.NoClip.SetValue(isEnabled);
+            if (!isEnabled)
+                _playerMovementContext.NoClipVerticalInput.SetValue(0f);
+        }
+
+        public void SetNoClipSpeed(float speed)
+        {
+            if (_playerMovementContext == null)
+                return;
+
+            _playerMovementContext.NoClipSpeed.SetValue(Mathf.Max(0f, speed));
+        }
+
+        public void SetNoClipVerticalInput(float input)
+        {
+            if (_playerMovementContext == null)
+                return;
+
+            _playerMovementContext.NoClipVerticalInput.SetValue(Mathf.Clamp(input, -1f, 1f));
+        }
+
         private void OnPlayerMoveChanged(Vector2 moveInput)
         {
             _playerMovementContext.MoveInput.SetValue(Vector2.ClampMagnitude(moveInput, 1f));

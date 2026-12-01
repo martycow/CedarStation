@@ -12,5 +12,7 @@
         Save,
         Player,
         Camera,
+        Trigger,
+        Cheats,
     }
 }

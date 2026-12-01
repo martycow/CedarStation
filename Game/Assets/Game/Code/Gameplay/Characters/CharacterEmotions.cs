@@ -17,7 +17,7 @@ namespace Game.Gameplay
         [Range(0f, 100f)]
         private float happiness;
 
-        protected override void UpdateView()
+        protected override void UpdateTick()
         {
             Context.SetEmotion(EmotionType.Happy, happiness);
             Context.SetEmotion(EmotionType.Sad, sadness);

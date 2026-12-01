@@ -11,6 +11,7 @@ namespace Game.Gameplay
     public sealed class LevelManager
     {
         private readonly LevelDataStorage _levelDataStorage;
+        private readonly TriggerSystem _triggerSystem;
         private readonly CedarLogger _logger;
         private readonly Dictionary<Guid, LevelComponents> _loadedLevels = new();
 
@@ -19,9 +20,10 @@ namespace Game.Gameplay
         private LevelSceneRoot _currentSceneRoot;
         private LevelData _currentLevelData;
 
-        public LevelManager(LevelDataStorage levelDataStorage, CedarLogger logger)
+        public LevelManager(LevelDataStorage levelDataStorage, TriggerSystem triggerSystem, CedarLogger logger)
         {
             _levelDataStorage = levelDataStorage;
+            _triggerSystem = triggerSystem;
             _logger = logger;
         }
 
@@ -127,6 +129,9 @@ namespace Game.Gameplay
                 SceneManager.MoveGameObjectToScene(levelGo, scene);
                 var level = levelGo.AddComponent<Level>();
                 level.Setup(levelData, ContextViewUpdateType.OnSetup | ContextViewUpdateType.EveryFrame);
+
+                // A level scene loads after the container injects, so its trigger volumes are bound here
+                _triggerSystem.BindScene(scene);
 
                 _currentScene = scene;
                 _currentLevel = level;

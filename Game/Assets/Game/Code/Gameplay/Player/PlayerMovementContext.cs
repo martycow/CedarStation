@@ -6,6 +6,8 @@ namespace Game.Gameplay
 {
     public class PlayerMovementContext
     {
+        public const float DefaultNoClipSpeed = 6f;
+
         public event Action OnJumpRequested;
 
         public readonly ConstParam<float> Height;
@@ -24,6 +26,10 @@ namespace Game.Gameplay
 
         public readonly Param<float> JumpCooldown;
         public readonly Param<float> JumpHeight;
+        
+        public readonly Param<bool> NoClip;
+        public readonly Param<float> NoClipSpeed;
+        public readonly Param<float> NoClipVerticalInput;
 
         public PlayerMovementContext(float height, PlayerSettings settings)
         {
@@ -40,6 +46,10 @@ namespace Game.Gameplay
 
             JumpCooldown = new Param<float>(settings.JumpCooldown);
             JumpHeight = new Param<float>(settings.JumpHeight);
+
+            NoClip = new Param<bool>();
+            NoClipSpeed = new Param<float>(DefaultNoClipSpeed);
+            NoClipVerticalInput = new Param<float>();
         }
 
         public void RequestJump()

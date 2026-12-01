@@ -27,18 +27,30 @@ namespace Game.Gameplay
         public void Initialize()
         {
             _eventBus.Subscribe<GameStartedEvent>(OnGameStarted);
+            _eventBus.Subscribe<LevelChangedEvent>(OnLevelChanged);
             _eventBus.Subscribe<PlayerKilledEvent>(OnPlayerKilled);
         }
 
         public void Dispose()
         {
             _eventBus.Unsubscribe<GameStartedEvent>(OnGameStarted);
+            _eventBus.Unsubscribe<LevelChangedEvent>(OnLevelChanged);
             _eventBus.Unsubscribe<PlayerKilledEvent>(OnPlayerKilled);
         }
 
         private void OnGameStarted(GameStartedEvent evt)
         {
-            var level = evt.GameContext.Level;
+            SetupCamera(evt.GameContext);
+        }
+
+        private void OnLevelChanged(LevelChangedEvent evt)
+        {
+            SetupCamera(evt.GameContext);
+        }
+
+        private void SetupCamera(GameContext gameContext)
+        {
+            var level = gameContext.Level;
 
             _activeCamera = FindCamera(level);
             if (_activeCamera == null)
@@ -47,7 +59,7 @@ namespace Game.Gameplay
                 return;
             }
 
-            var target = evt.GameContext.Player.Movement.CameraTarget;
+            var target = gameContext.Player.Movement.CameraTarget;
             _activeCamera.Follow = target;
             _activeCamera.LookAt = target;
 

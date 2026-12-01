@@ -22,7 +22,7 @@ namespace Game.General
             }
         }
 
-        protected override void UpdateView()
+        protected override void UpdateTick()
         {
             if (sphereCollider == null)
                 return;

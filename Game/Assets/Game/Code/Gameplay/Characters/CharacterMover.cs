@@ -8,6 +8,7 @@ namespace Game.Gameplay
         private const float MinMoveSpeed = 0.05f;
         private const float RunAnimationThreshold = 1.1f;
         private const float InputRelockAngle = 45f;
+        private const float NoClipRunMultiplier = 3f;
 
         [SerializeField, AutoAssign]
         private Rigidbody rigidBody;
@@ -21,7 +22,7 @@ namespace Game.Gameplay
         [SerializeField, AutoAssign]
         private Animator animator;
 
-        [SerializeField, Tooltip("Point the camera follows and looks at. Uses this transform if empty.")]
+        [SerializeField]
         private Transform cameraTarget;
 
         private readonly Collider[] _overlappingGroundColliders = new Collider[4];
@@ -30,6 +31,7 @@ namespace Game.Gameplay
         private bool _jumpRequested;
         private bool _isGrounded;
         private bool _jumpAnimationPending;
+        private bool _isNoClipApplied;
 
         private bool _hasLockedView;
         private Vector2 _lockedInput;
@@ -66,8 +68,21 @@ namespace Game.Gameplay
 
             Context.OnJumpRequested -= OnJumpRequested;
         }
+        
+        public void Teleport(Vector3 position, Quaternion rotation)
+        {
+            transform.SetPositionAndRotation(position, rotation);
+            rigidBody.position = position;
+            rigidBody.rotation = rotation;
 
-        protected override void UpdateView()
+            if (!rigidBody.isKinematic)
+                rigidBody.linearVelocity = Vector3.zero;
+
+            _hasLockedView = false;
+            _jumpRequested = false;
+        }
+
+        protected override void UpdateTick()
         {
             if (_jumpAnimationPending)
             {
@@ -88,6 +103,13 @@ namespace Game.Gameplay
         {
             if (Context == null)
                 return;
+
+            ApplyNoClip(Context.NoClip.Value);
+            if (_isNoClipApplied)
+            {
+                UpdateNoClipMovement(Time.fixedDeltaTime);
+                return;
+            }
 
             _isGrounded = CheckIsGrounded();
 
@@ -123,6 +145,50 @@ namespace Game.Gameplay
                 var rotation = Quaternion.RotateTowards(rigidBody.rotation, targetRotation, Context.TurnSpeed.Value * deltaTime);
                 rigidBody.MoveRotation(rotation);
                 DebugTools.DrawArrow(rigidBody.position, rigidBody.position + targetVelocity, Color.cyan);
+            }
+        }
+
+        private void ApplyNoClip(bool isEnabled)
+        {
+            if (_isNoClipApplied == isEnabled)
+                return;
+
+            _isNoClipApplied = isEnabled;
+            _jumpRequested = false;
+
+            if (isEnabled)
+            {
+                rigidBody.linearVelocity = Vector3.zero;
+                rigidBody.isKinematic = true;
+                rigidBody.detectCollisions = false;
+                
+                _isGrounded = true;
+                return;
+            }
+
+            rigidBody.isKinematic = false;
+            rigidBody.detectCollisions = true;
+            rigidBody.linearVelocity = Vector3.zero;
+        }
+
+        private void UpdateNoClipMovement(float deltaTime)
+        {
+            _jumpRequested = false;
+
+            var horizontal = GetWorldMoveDirection();
+            var direction = Vector3.ClampMagnitude(horizontal + Vector3.up * Context.NoClipVerticalInput.Value, 1f);
+
+            var speed = Context.NoClipSpeed.Value;
+            if (Context.RunRequested.Value)
+                speed *= NoClipRunMultiplier;
+
+            rigidBody.MovePosition(rigidBody.position + direction * (speed * deltaTime));
+
+            if (horizontal.sqrMagnitude > MinMoveSpeed * MinMoveSpeed)
+            {
+                var targetRotation = Quaternion.LookRotation(horizontal, Vector3.up);
+                var rotation = Quaternion.RotateTowards(rigidBody.rotation, targetRotation, Context.TurnSpeed.Value * deltaTime);
+                rigidBody.MoveRotation(rotation);
             }
         }
 

@@ -8,6 +8,9 @@ namespace Game.Gameplay
 {
     public sealed class GameManager : IDisposable
     {
+        // Running game. Null until a game is started
+        public GameContext CurrentContext => _gameContext;
+
         private readonly PlayerController _playerController;
         private readonly IInputManager _inputManager;
         private readonly LevelManager _levelManager;
@@ -17,6 +20,7 @@ namespace Game.Gameplay
         private readonly CedarLogger _logger;
         
         private GameContext _gameContext;
+        private bool _isChangingLevel;
 
         public GameManager(
             PlayerController playerController,
@@ -119,6 +123,79 @@ namespace Game.Gameplay
                 _logger.Error(LogTag.GameManager, $"Exception: {e}");
             }
         }
+#endif
+
+        public async void ChangeLevel(Guid levelID, Vector3? spawnPosition)
+        {
+            var hasStartedChange = false;
+
+            try
+            {
+                if (_gameContext == null)
+                {
+                    _logger.Fail(LogTag.GameManager, "No game is running. Cannot change level.");
+                    return;
+                }
+
+                if (_isChangingLevel)
+                {
+                    _logger.Warn(LogTag.GameManager, "A level change is already in progress. The new request is ignored.");
+                    return;
+                }
+
+                var currentLevel = _gameContext.Level;
+                if (currentLevel.Data != null && currentLevel.Data.ID.ToGuid() == levelID)
+                {
+                    var position = spawnPosition ?? GetDefaultSpawnPosition(currentLevel);
+                    _playerController.TeleportPlayer(position, Quaternion.identity);
+                    return;
+                }
+
+                _isChangingLevel = true;
+                hasStartedChange = true;
+
+                _logger.Line();
+                _logger.Info(LogTag.GameManager, $"Changing level to {levelID}...");
+
+                // The old level gets hidden while loading, so the player must leave it first
+                _playerController.KillPlayer();
+
+                var levelComponents = await _levelManager.LoadLevel(levelID);
+                if (!levelComponents.IsLoaded)
+                {
+                    _logger.Fail(LogTag.GameManager, $"Failed to load level {levelID}. Returning to the previous level.");
+                    levelComponents = currentLevel.Data != null
+                        ? await _levelManager.LoadLevel(currentLevel.Data.ID)
+                        : LevelComponents.Fail();
+
+                    if (!levelComponents.IsLoaded)
+                    {
+                        _logger.Error(LogTag.GameManager, "The previous level could not be restored. Restart the game.");
+                        return;
+                    }
+
+                    spawnPosition = (Vector3)_gameContext.SaveSlot.SpawnPosition;
+                }
+
+                // Session state lives in the slot, it is written to disk only by SaveManager.Save
+                var slot = _gameContext.SaveSlot;
+                slot.LevelID = levelComponents.Data.ID;
+                slot.SpawnPosition = spawnPosition ?? GetDefaultSpawnPosition(levelComponents);
+                slot.SpawnRotation = Quaternion.identity;
+
+                _gameContext = StartGameInLevel(slot, levelComponents);
+                _eventBus.Publish(new LevelChangedEvent(_gameContext));
+            }
+            catch (Exception e)
+            {
+                _logger.Error(LogTag.GameManager, $"Exception: {e}");
+            }
+            finally
+            {
+                if (hasStartedChange)
+                    _isChangingLevel = false;
+            }
+        }
 
         private Vector3 GetDefaultSpawnPosition(LevelComponents levelComponents)
         {
@@ -129,7 +206,6 @@ namespace Game.Gameplay
             _logger.Warn(LogTag.GameManager, $"Level {levelComponents.Data.DisplayName} has no player spawn zones. Spawning at LevelSceneRoot position.");
             return levelComponents.SceneRoot.transform.position;
         }
-#endif
         
         public async void LoadGame(Guid saveSlotID)
         {
@@ -138,6 +214,14 @@ namespace Game.Gameplay
                 var slot = _saveManager.GetSlot(saveSlotID);
                 if (slot == null)
                     return;
+
+                // Loading over a running game replaces it
+                if (_gameContext != null)
+                {
+                    _logger.Info(LogTag.GameManager, "Ending current game before loading the save slot.");
+                    _playerController.KillPlayer();
+                    _gameContext = null;
+                }
                 
                 var (isSuccess, gameContext) = await StartGameWithSaveSlot(slot);
                 if (!isSuccess)

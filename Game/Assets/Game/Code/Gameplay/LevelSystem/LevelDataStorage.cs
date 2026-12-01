@@ -13,6 +13,8 @@ namespace Game.Gameplay
         
         public readonly Dictionary<Guid, LevelData> LevelDataById = new();
 
+        public IReadOnlyList<LevelData> Levels => levelDataArray ?? Array.Empty<LevelData>();
+
         private CedarLogger _logger;
         
         [Inject]
