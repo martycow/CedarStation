@@ -1883,10 +1883,10 @@ MonoBehaviour:
         z: 0.6672884
       Rotation:
         value:
-          x: 0.74033505
+          x: 0.7403351
           y: 0.37919676
           z: 0.5153051
-          w: 0.2063357
+          w: 0.20633572
     - Position:
         x: 10.088157
         y: 0.81499946
@@ -1903,7 +1903,7 @@ MonoBehaviour:
         value:
           x: 0.01798743
           y: 0.46103677
-          z: 0.007532505
+          z: 0.007532506
           w: 0.8871667
     - Position:
         x: 10.016157
@@ -2194,6 +2194,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.LevelSceneRoot
   cinemachineCamera: {fileID: 1382433631}
+  cameraSpline: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
