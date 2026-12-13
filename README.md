@@ -31,7 +31,27 @@ where he runs into frightening and mysterious events.
 
 | Path                     | Contents                                                     |
 |--------------------------|--------------------------------------------------------------|
-| `Game/`                  | Unity project                                                |
+| `Game/`                  | Unity project (`Assets/`, `Packages/`, `ProjectSettings/`)   |
 | `Game/Assets/Game/Code/` | Game code (`Core`, `General`, `Input`, `Gameplay`, `Editor`) |
-| `Art/`                   | Source art (`.blend`, textures, concepts)                    |
-| `Docs/`                  | Design docs, milestones, and the code architecture diagram   |
+| `Art/`                   | Source art (`.blend` files, textures, logo), stored in Git LFS |
+| `Docs/Game_Design/`      | Game design docs                                             |
+| `Docs/Tech/`             | Architecture, code style guide, how-tos, and the code diagram |
+| `Docs/Milestones/`       | Milestone goals                                              |
+| `AGENTS.md`              | Rules for AI coding agents that work in this repository      |
+
+## What is in git and what is not
+
+Rule of thumb: if a file is needed to build the game or to re-export an asset,
+it goes in git. If it is only for inspiration or for showing the game, it stays
+in local or cloud storage.
+
+| In git                                       | Not in git (gitignored)                                   |
+|----------------------------------------------|-----------------------------------------------------------|
+| Unity project (`Game/`)                      | `PreProduction/References/` (other people's copyrighted work) |
+| Source art (`Art/`, via Git LFS)             | `PreProduction/Concept/` (sketches and throwaway concepts, never shipped) |
+| Docs (`Docs/`)                               | `Marketing/` (screenshots, progress shots, promo material) |
+| `README.md`, `AGENTS.md`                     | Prototypes and experiments                                |
+| `.gitignore`, `.gitattributes`               | Unity output: `Library/`, `Temp/`, `Logs/`, `obj/`, `Build/`, `UserSettings/`, `*.csproj`, `*.sln` |
+
+Binary files (`.png`, `.psd`, `.tga`, `.exr`, `.blend`, `.fbx`, `.wav`, `.asset`)
+are stored with Git LFS. Anchorpoint is the git client for art files.
