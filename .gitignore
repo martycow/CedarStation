@@ -7,6 +7,10 @@
 **/[Ll]ogs/
 **/[Uu]ser[Ss]ettings/
 
+# JetBrains garbage
+
+**/[Gg]ame/.idea/
+
 # Project folders for personal use
 **/[Pp]reProduction/
 **/[Mm]arketing/
@@ -16,6 +20,8 @@
 
 # Claude stuff
 **/.claude/
+AGENTS.local.md
+CLAUDE.local.md
 
 # CedarHub data
 **/.cedarhub/
@@ -85,7 +91,6 @@ crashlytics-build.properties
 # DCC specific files
 *.blend[0-9]*
 
-*.*@*
 *.gi
 *.gi2
 
