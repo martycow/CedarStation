@@ -1,3 +1,4 @@
+# Unity's garbage
 **/[Ll]ibrary/
 **/[Tt]emp/
 **/[Oo]bj/
@@ -6,15 +7,17 @@
 **/[Ll]ogs/
 **/[Uu]ser[Ss]ettings/
 
-# Project local folders
-**/[Cc]onceptArt/
-**/[Dd]ocs/
-**/[Mm]isc/
-**/[Rr]eferences/
-**/[Ss]creenshots/
+# Project folders for personal use
+**/[Pp]reProduction/
 
-# Cedar Hub: local developer tool (see Tools/CedarHub/README.md)
-/Tools/CedarHub/
+# Mac's garbage
+*.DS_Store
+
+# Claude stuff
+**/.claude/
+
+# CedarHub data
+**/.cedarhub/
 
 # MemoryCaptures can get excessive in size.
 # They also could contain extremely sensitive data
@@ -87,9 +90,3 @@ crashlytics-build.properties
 
 *_bak*.hip
 *_bak*.hipnc
-
-*.DS_Store
-
-# Claude stuff
-.claude/settings.local.json
-.claude/launch.json
