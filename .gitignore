@@ -8,12 +8,13 @@
 **/[Uu]ser[Ss]ettings/
 
 # JetBrains garbage
-
 **/[Gg]ame/.idea/
 
 # Project folders for personal use
 **/[Pp]reProduction/
-**/[Mm]arketing/
+
+№ Anchorpoint garbage
+**/.ap/
 
 # Mac's garbage
 *.DS_Store
